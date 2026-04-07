@@ -2,7 +2,7 @@
   "name": "code-chill",
   "displayName": "Code Chill - 代码防沉迷",
   "description": "游戏有防沉迷，写代码也要有！温和提醒休息，保护程序员健康",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "engines": {
     "vscode": "^1.74.0"
   },
@@ -18,7 +18,8 @@
     "anti-addiction",
     "护眼",
     "休息",
-    "productivity"
+    "productivity",
+    "games"
   ],
   "activationEvents": [
     "onStartupFinished"
@@ -69,6 +70,30 @@
         "icon": "$(question)"
       },
       {
+        "command": "codeChill.openGameMenu",
+        "title": "打开游戏菜单",
+        "category": "Code Chill",
+        "icon": "$(game)"
+      },
+      {
+        "command": "codeChill.quickGame",
+        "title": "快速开始游戏",
+        "category": "Code Chill",
+        "icon": "$(play)"
+      },
+      {
+        "command": "codeChill.openStatsPanel",
+        "title": "打开健康数据面板",
+        "category": "Code Chill",
+        "icon": "$(dashboard)"
+      },
+      {
+        "command": "codeChill.openTeamPanel",
+        "title": "打开团队健康榜",
+        "category": "Code Chill",
+        "icon": "$(organization)"
+      },
+      {
         "command": "codeChill.openSettings",
         "title": "打开设置",
         "category": "Code Chill",
@@ -114,6 +139,16 @@
           "type": "boolean",
           "default": true,
           "description": "是否启用随机挑战模式"
+        },
+        "codeChill.gameMode.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否启用休息小游戏"
+        },
+        "codeChill.statsPanel.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否启用健康数据面板"
         }
       }
     }

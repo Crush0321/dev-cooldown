@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>代码消消乐 - 休息小游戏</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #2d3436 0%, #000000 100%);
+            font-family: 'Courier New', monospace;
+            color: white;
+        }
+        
+        .game-container {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .header {
+            margin-bottom: 20px;
+        }
+        
+        .title {
+            font-size: 28px;
+            background: linear-gradient(45deg, #00d2ff, #3a7bd5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            font-size: 18px;
+        }
+        
+        .stat { 
+            background: rgba(255,255,255,0.1); 
+            padding: 8px 20px; 
+            border-radius: 20px;
+        }
+        .stat span { color: #00d2ff; font-weight: bold; }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 80px);
+            grid-gap: 10px;
+            margin: 20px auto;
+            padding: 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+        }
+        
+        .card {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #3a7bd5, #00d2ff);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+            position: relative;
+        }
+        
+        .card:hover:not(.flipped):not(.matched) {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,210,255,0.3);
+        }
+        
+        .card.flipped {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            transform: rotateY(180deg);
+        }
+        
+        .card.matched {
+            background: linear-gradient(135deg, #00ff88, #00cc6a);
+            animation: pulse 0.5s ease;
+            pointer-events: none;
+        }
+        
+        .card .front, .card .back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backface-visibility: hidden;
+            border-radius: 12px;
+        }
+        
+        .card .back {
+            background: linear-gradient(135deg, #3a7bd5, #00d2ff);
+            transform: rotateY(180deg);
+            font-size: 28px;
+        }
+        
+        .card .front {
+            background: linear-gradient(135deg, #2d3436, #636e72);
+        }
+        
+        .card .front::after {
+            content: '</>';
+            font-size: 24px;
+            color: rgba(255,255,255,0.3);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .controls {
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 12px 40px;
+            font-size: 16px;
+            background: linear-gradient(45deg, #00d2ff, #3a7bd5);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        
+        .btn:hover { transform: scale(1.05); }
+        
+        .game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        
+        .game-over.show { display: flex; }
+        .game-over h2 { color: #00d2ff; font-size: 36px; margin-bottom: 20px; }
+        .game-over .result { font-size: 24px; margin-bottom: 20px; }
+        
+        .instructions {
+            margin-top: 15px;
+            font-size: 13px;
+            color: #888;
+            line-height: 1.6;
+        }
+        
+        .escape-hint {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            font-size: 10px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <div class="title">{ Code Match }</div>
+            <div class="stats">
+                <div class="stat">步数: <span id="moves">0</span></div>
+                <div class="stat">时间: <span id="time">0</span>s</div>
+                <div class="stat">进度: <span id="progress">0/8</span></div>
+            </div>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="controls">
+            <button class="btn" id="startBtn">开始游戏</button>
+        </div>
+        <div class="instructions">
+            💡 翻牌找出配对的代码符号<br>
+            🎯 匹配所有 8 对即可获胜 | 越快越好！
+        </div>
+    </div>
+    
+    <div class="game-over" id="gameOver">
+        <h2>🎉 恭喜完成!</h2>
+        <div class="result">
+            ⏱️ 用时: <span id="finalTime">0</span> 秒<br>
+            📝 步数: <span id="finalMoves">0</span>
+        </div>
+        <div class="result" id="rating"></div>
+        <button class="btn" id="restartBtn">再玩一次</button>
+    </div>
+    
+    <div class="escape-hint">按 ESC 或点击外部关闭</div>
+
+    <script>
+        // 代码符号
+        const symbols = ['⚡', '🔧', '💻', '🐛', '☕', '📦', '🚀', '⚙️'];
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let timeElapsed = 0;
+        let timerId = null;
+        let gameRunning = false;
+
+        const grid = document.getElementById('grid');
+        const movesEl = document.getElementById('moves');
+        const timeEl = document.getElementById('time');
+        const progressEl = document.getElementById('progress');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const gameOver = document.getElementById('gameOver');
+        const finalTimeEl = document.getElementById('finalTime');
+        const finalMovesEl = document.getElementById('finalMoves');
+        const ratingEl = document.getElementById('rating');
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function createCard(symbol, index) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.dataset.index = index;
+            card.dataset.symbol = symbol;
+            card.innerHTML = `
+                <div class="front"></div>
+                <div class="back">${symbol}</div>
+            `;
+            card.addEventListener('click', () => flipCard(card));
+            return card;
+        }
+
+        function flipCard(card) {
+            if (!gameRunning || card.classList.contains('flipped') || card.classList.contains('matched') || flippedCards.length >= 2) {
+                return;
+            }
+
+            card.classList.add('flipped');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                moves++;
+                movesEl.textContent = moves;
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            const match = card1.dataset.symbol === card2.dataset.symbol;
+
+            if (match) {
+                setTimeout(() => {
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    matchedPairs++;
+                    progressEl.textContent = `${matchedPairs}/8`;
+                    flippedCards = [];
+                    
+                    if (matchedPairs === 8) {
+                        endGame();
+                    }
+                }, 500);
+            } else {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                }, 1000);
+            }
+        }
+
+        function startGame() {
+            // 重置状态
+            cards = [];
+            flippedCards = [];
+            matchedPairs = 0;
+            moves = 0;
+            timeElapsed = 0;
+            gameRunning = true;
+            
+            movesEl.textContent = '0';
+            timeEl.textContent = '0';
+            progressEl.textContent = '0/8';
+            gameOver.classList.remove('show');
+            startBtn.style.display = 'none';
+            
+            // 创建卡片数组（每个符号2个）
+            const cardSymbols = [...symbols, ...symbols];
+            shuffle(cardSymbols);
+            
+            // 清空并重建网格
+            grid.innerHTML = '';
+            cardSymbols.forEach((symbol, index) => {
+                const card = createCard(symbol, index);
+                grid.appendChild(card);
+                cards.push(card);
+            });
+            
+            // 开始计时
+            timerId = setInterval(() => {
+                timeElapsed++;
+                timeEl.textContent = timeElapsed;
+            }, 1000);
+        }
+
+        function endGame() {
+            gameRunning = false;
+            clearInterval(timerId);
+            
+            finalTimeEl.textContent = timeElapsed;
+            finalMovesEl.textContent = moves;
+            
+            // 评级
+            let rating = '';
+            const efficiency = moves / 8; // 最小8步，越大效率越低
+            
+            if (timeElapsed <= 20 && efficiency <= 1.5) {
+                rating = '🏆 记忆大师！超神了！';
+            } else if (timeElapsed <= 30 && efficiency <= 2) {
+                rating = '⭐ 代码高手！很棒！';
+            } else if (timeElapsed <= 45) {
+                rating = '👍 不错的成绩！';
+            } else {
+                rating = '😊 完成就是胜利！';
+            }
+            
+            ratingEl.textContent = rating;
+            gameOver.classList.add('show');
+            startBtn.style.display = 'block';
+        }
+
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+
+        // 初始状态
+        grid.innerHTML = '<div style="grid-column: 1/-1; padding: 40px; color: #666;">点击"开始游戏"开始挑战</div>';
+    </script>
+</body>
+</html>

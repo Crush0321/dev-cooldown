@@ -3,6 +3,7 @@ import { ReminderManager } from './reminder';
 import { StatusBarManager } from './statusBar';
 import { PetMode } from './modes/petMode';
 import { EyeCareMode } from './modes/eyeCareMode';
+import { StatsPanel } from './modes/statsPanel';
 
 export interface CodingStats {
     totalMinutes: number;
@@ -31,7 +32,8 @@ export class CodingTracker implements vscode.Disposable {
         private reminder: ReminderManager,
         private statusBar: StatusBarManager,
         private petMode?: PetMode,
-        private eyeCareMode?: EyeCareMode
+        private eyeCareMode?: EyeCareMode,
+        private statsPanel?: StatsPanel
     ) {}
 
     start() {
@@ -94,15 +96,14 @@ export class CodingTracker implements vscode.Disposable {
         this.statusBar.update(this.stats);
         this.petMode?.update(this.stats);
         this.eyeCareMode?.update(this.stats);
+        this.statsPanel?.update(this.stats);
     }
 
     reset() {
         this.stats.continuousMinutes = 0;
         this.stats.lastActivityTime = Date.now();
         this.hasReminded = false;
-        this.statusBar.update(this.stats);
-        this.petMode?.update(this.stats);
-        this.eyeCareMode?.update(this.stats);
+        this.updateAll();
     }
 
     takeBreak() {
@@ -112,6 +113,13 @@ export class CodingTracker implements vscode.Disposable {
 
     getStats(): CodingStats {
         return { ...this.stats };
+    }
+
+    private updateAll() {
+        this.statusBar.update(this.stats);
+        this.petMode?.update(this.stats);
+        this.eyeCareMode?.update(this.stats);
+        this.statsPanel?.update(this.stats);
     }
 
     dispose() {
