@@ -2,21 +2,31 @@ import * as vscode from 'vscode';
 import { CodingTracker } from './tracker';
 import { ReminderManager } from './reminder';
 import { StatusBarManager } from './statusBar';
+import { PetMode } from './modes/petMode';
+import { EyeCareMode } from './modes/eyeCareMode';
+import { ChallengeMode } from './modes/challengeMode';
 
 let tracker: CodingTracker;
 let reminder: ReminderManager;
 let statusBar: StatusBarManager;
+let petMode: PetMode;
+let eyeCareMode: EyeCareMode;
+let challengeMode: ChallengeMode;
 
 export function activate(context: vscode.ExtensionContext) {
-    console.log('Code Chill 已激活！记得保护眼睛哦 👀');
+    console.log('🎮 Code Chill 已激活！记得保护眼睛哦 👀');
 
     // 初始化各模块
     statusBar = new StatusBarManager();
     reminder = new ReminderManager();
-    tracker = new CodingTracker(reminder, statusBar);
+    petMode = new PetMode(context);
+    eyeCareMode = new EyeCareMode();
+    challengeMode = new ChallengeMode();
+    tracker = new CodingTracker(reminder, statusBar, petMode, eyeCareMode);
 
     // 注册命令
     const disposables = [
+        // 基础命令
         vscode.commands.registerCommand('codeChill.resetTimer', () => {
             tracker.reset();
             vscode.window.showInformationMessage('⏱️ 计时器已重置，新的开始！');
@@ -64,17 +74,63 @@ export function activate(context: vscode.ExtensionContext) {
                 await config.update('thresholdMinutes', parseInt(input), true);
                 vscode.window.showInformationMessage(`✅ 提醒间隔已设置为 ${input} 分钟`);
             }
+        }),
+
+        // 第二阶段新命令
+        vscode.commands.registerCommand('codeChill.togglePet', () => {
+            petMode.toggle();
+        }),
+
+        vscode.commands.registerCommand('codeChill.toggleEyeCare', () => {
+            eyeCareMode.toggle();
+        }),
+
+        vscode.commands.registerCommand('codeChill.randomChallenge', async () => {
+            await challengeMode.showRandomChallenge();
+        }),
+
+        vscode.commands.registerCommand('codeChill.openSettings', () => {
+            vscode.commands.executeCommand('workbench.action.openSettings', 'codeChill');
         })
     ];
 
-    context.subscriptions.push(...disposables, tracker, reminder, statusBar);
+    context.subscriptions.push(
+        ...disposables, 
+        tracker, 
+        reminder, 
+        statusBar, 
+        petMode, 
+        eyeCareMode
+    );
     
     // 启动追踪
     tracker.start();
+    
+    // 显示欢迎消息
+    showWelcomeMessage();
+}
+
+function showWelcomeMessage() {
+    const config = vscode.workspace.getConfiguration('codeChill');
+    const showWelcome = config.get<boolean>('showWelcomeMessage', true);
+    
+    if (showWelcome) {
+        vscode.window.showInformationMessage(
+            '🎮 Code Chill 已就绪！第二阶段功能已上线 🐱🎨',
+            '查看新功能',
+            '我知道了'
+        ).then(selection => {
+            if (selection === '查看新功能') {
+                vscode.commands.executeCommand('codeChill.openSettings');
+            }
+        });
+    }
 }
 
 export function deactivate() {
     tracker?.dispose();
     reminder?.dispose();
     statusBar?.dispose();
+    petMode?.dispose();
+    eyeCareMode?.dispose();
 }

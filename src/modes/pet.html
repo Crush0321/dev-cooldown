@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Chill Pet</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+        
+        .container { text-align: center; padding: 20px; }
+        
+        .pet-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 20px auto;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        
+        .pet-container:hover { transform: scale(1.05); }
+        
+        /* 猫咪基础 */
+        .cat {
+            width: 120px;
+            height: 100px;
+            background: #FFA500;
+            border-radius: 50% 50% 45% 45%;
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: all 0.5s ease;
+        }
+        
+        .cat::before, .cat::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-bottom: 40px solid #FFA500;
+            top: -25px;
+        }
+        
+        .cat::before { left: 10px; transform: rotate(-15deg); }
+        .cat::after { right: 10px; transform: rotate(15deg); }
+        
+        /* 眼睛 */
+        .eyes {
+            position: absolute;
+            top: 35px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .eye {
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .eye::after {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #333;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.3s ease;
+        }
+        
+        /* 嘴巴 */
+        .mouth {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 10px;
+            border-bottom: 3px solid #333;
+            border-radius: 0 0 50% 50%;
+            transition: all 0.3s ease;
+        }
+        
+        /* 腮红 */
+        .cheeks {
+            position: absolute;
+            top: 55px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            display: flex;
+            justify-content: space-between;
+            opacity: 0.6;
+        }
+        
+        .cheek {
+            width: 15px;
+            height: 10px;
+            background: #FF6B9D;
+            border-radius: 50%;
+        }
+        
+        /* 状态样式 */
+        
+        /* 活力满满 */
+        .state-energetic .cat { background: #FFD93D; animation: bounce 2s infinite; }
+        .state-energetic .cat::before, .state-energetic .cat::after { border-bottom-color: #FFD93D; }
+        .state-energetic .eye::after { width: 10px; height: 10px; }
+        
+        /* 正常 */
+        .state-normal .cat { background: #FFA500; }
+        
+        /* 有点累 */
+        .state-tired .cat { background: #FF8C42; }
+        .state-tired .eye { height: 8px; border-radius: 50%; }
+        .state-tired .mouth { border-radius: 50%; height: 8px; width: 15px; border: 2px solid #333; border-top: none; }
+        
+        /* 疲惫 */
+        .state-exhausted .cat { background: #E07A5F; }
+        .state-exhausted .eye { 
+            height: 3px; 
+            border-radius: 0;
+            background: #333;
+            transform: rotate(-10deg);
+        }
+        .state-exhausted .eye:last-child { transform: rotate(10deg); }
+        .state-exhausted .mouth { 
+            width: 30px; 
+            height: 15px; 
+            background: #333; 
+            border-radius: 0 0 50% 50%;
+            border: none;
+        }
+        
+        /* 睡着了 */
+        .state-sleeping .cat { background: #6B7280; }
+        .state-sleeping .cat::before, .state-sleeping .cat::after { border-bottom-color: #6B7280; }
+        .state-sleeping .eye { display: none; }
+        .state-sleeping .eye::after { display: none; }
+        .state-sleeping .mouth { 
+            width: 20px; 
+            height: 20px; 
+            background: #333; 
+            border-radius: 50%;
+            border: none;
+        }
+        
+        /* 动画 */
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-10px); }
+        }
+        
+        @keyframes sleep {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+        
+        .sleep-z {
+            position: absolute;
+            font-size: 24px;
+            color: white;
+            font-weight: bold;
+            animation: sleep 2s infinite;
+        }
+        
+        .sleep-z:nth-child(1) { top: 20px; right: 30px; animation-delay: 0s; }
+        .sleep-z:nth-child(2) { top: 0px; right: 10px; animation-delay: 0.5s; font-size: 20px; }
+        .sleep-z:nth-child(3) { top: -15px; right: 40px; animation-delay: 1s; font-size: 16px; }
+        
+        /* 状态文字 */
+        .status-text {
+            margin-top: 20px;
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            min-height: 30px;
+        }
+        
+        .time-info {
+            margin-top: 10px;
+            color: rgba(255,255,255,0.8);
+            font-size: 14px;
+        }
+        
+        .hint {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            color: white;
+            font-size: 13px;
+            backdrop-filter: blur(10px);
+        }
+        
+        /* 互动效果 */
+        .petting { animation: wiggle 0.5s ease; }
+        
+        @keyframes wiggle {
+            0%, 100% { transform: translateX(-50%) rotate(0deg); }
+            25% { transform: translateX(-50%) rotate(-5deg); }
+            75% { transform: translateX(-50%) rotate(5deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="pet-container state-energetic" id="petContainer">
+            <div class="cat" id="cat">
+                <div class="eyes">
+                    <div class="eye"></div>
+                    <div class="eye"></div>
+                </div>
+                <div class="mouth"></div>
+                <div class="cheeks">
+                    <div class="cheek"></div>
+                    <div class="cheek"></div>
+                </div>
+            </div>
+            <div class="sleep-z" style="display: none;">Z</div>
+            <div class="sleep-z" style="display: none;">z</div>
+            <div class="sleep-z" style="display: none;">z</div>
+        </div>
+        <div class="status-text" id="statusText">我充满活力！加油写代码吧 💪</div>
+        <div class="time-info" id="timeInfo">已工作 0 分钟</div>
+        <div class="hint">💡 点击我可以互动哦~</div>
+    </div>
+
+    <script>
+        const vscode = acquireVsCodeApi();
+        const petContainer = document.getElementById('petContainer');
+        const statusText = document.getElementById('statusText');
+        const timeInfo = document.getElementById('timeInfo');
+        const sleepZs = document.querySelectorAll('.sleep-z');
+
+        const stateMessages = {
+            energetic: ['我充满活力！加油写代码吧 💪', '今天也要写出漂亮的代码！✨', '元气满满，BUG退散！🐛'],
+            normal: ['状态还不错，继续保持~ 😊', '稳步推进中... 📈', '代码质量很高哦！👍'],
+            tired: ['有点累了... 休息一下吧 😴', '眼睛酸了吗？看看窗外 👀', '起来走动走动吧 🚶'],
+            exhausted: ['我快撑不住了... 😵', '主人，我需要休息！🆘', '代码可以等，健康不能等！⚠️'],
+            sleeping: ['呼呼... 让我睡会儿 💤', '休息中，勿扰... 🌙', '充电中，稍后回来 🔋']
+        };
+
+        let currentState = 'energetic';
+        let messageIndex = 0;
+
+        function updateState(state, minutes, threshold) {
+            currentState = state;
+            petContainer.className = `pet-container state-${state}`;
+            
+            // 显示/隐藏睡眠Z
+            sleepZs.forEach(z => {
+                z.style.display = state === 'sleeping' ? 'block' : 'none';
+            });
+
+            // 更新文字
+            const messages = stateMessages[state];
+            messageIndex = Math.floor(Math.random() * messages.length);
+            statusText.textContent = messages[messageIndex];
+            
+            // 更新时间
+            timeInfo.textContent = `已工作 ${minutes} 分钟 / ${threshold}分钟`;
+        }
+
+        // 点击互动
+        petContainer.addEventListener('click', () => {
+            const cat = document.getElementById('cat');
+            cat.classList.add('petting');
+            
+            const reactions = {
+                energetic: ['喵~ 好痒！😸', '嘻嘻，开心！😺', '再来再来！🎉'],
+                normal: ['嗯... 舒服 😌', '谢谢主人 😽', '继续撸代码吧 💻'],
+                tired: ['我累了... 😿', '想休息... 💤', '可以休息一下吗？🙏'],
+                exhausted: ['别碰我... 我要休息 😿', '真的撑不住了 😵', '求放过... 🆘'],
+                sleeping: ['呼... 呼... 💤', '（熟睡中）🌙', 'Zzz... 别吵 🔕']
+            };
+            
+            const reaction = reactions[currentState][Math.floor(Math.random() * 3)];
+            statusText.textContent = reaction;
+            
+            vscode.postMessage({
+                command: 'pet',
+                text: `🐱 宠物说：${reaction}`
+            });
+            
+            setTimeout(() => cat.classList.remove('petting'), 500);
+        });
+
+        // 监听来自扩展的消息
+        window.addEventListener('message', event => {
+            const message = event.data;
+            switch (message.command) {
+                case 'updateState':
+                    updateState(message.state, message.continuousMinutes, message.threshold);
+                    break;
+            }
+        });
+    </script>
+</body>
+</html>

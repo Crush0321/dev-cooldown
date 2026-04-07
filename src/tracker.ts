@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import { ReminderManager } from './reminder';
 import { StatusBarManager } from './statusBar';
+import { PetMode } from './modes/petMode';
+import { EyeCareMode } from './modes/eyeCareMode';
 
 export interface CodingStats {
     totalMinutes: number;
@@ -10,8 +12,8 @@ export interface CodingStats {
 }
 
 export class CodingTracker implements vscode.Disposable {
-    private readonly IDLE_THRESHOLD = 5 * 60 * 1000; // 5分钟无操作视为离开
-    private readonly CHECK_INTERVAL = 1000; // 每秒检查一次
+    private readonly IDLE_THRESHOLD = 5 * 60 * 1000;
+    private readonly CHECK_INTERVAL = 1000;
     
     private stats: CodingStats = {
         totalMinutes: 0,
@@ -27,26 +29,24 @@ export class CodingTracker implements vscode.Disposable {
 
     constructor(
         private reminder: ReminderManager,
-        private statusBar: StatusBarManager
+        private statusBar: StatusBarManager,
+        private petMode?: PetMode,
+        private eyeCareMode?: EyeCareMode
     ) {}
 
     start() {
-        // 监听文档编辑事件
         this.disposables.push(
             vscode.workspace.onDidChangeTextDocument(() => this.onActivity())
         );
         
-        // 监听光标移动
         this.disposables.push(
             vscode.window.onDidChangeTextEditorSelection(() => this.onActivity())
         );
         
-        // 监听文档保存
         this.disposables.push(
             vscode.workspace.onDidSaveTextDocument(() => this.onActivity())
         );
 
-        // 启动定时检查
         this.timer = setInterval(() => this.check(), this.CHECK_INTERVAL);
         
         this.isActive = true;
@@ -59,7 +59,6 @@ export class CodingTracker implements vscode.Disposable {
         const now = Date.now();
         const idleTime = now - this.stats.lastActivityTime;
         
-        // 如果空闲时间超过阈值，视为休息过，重置连续计时
         if (idleTime > this.IDLE_THRESHOLD) {
             if (this.stats.continuousMinutes > 0) {
                 this.stats.breakCount++;
@@ -80,12 +79,10 @@ export class CodingTracker implements vscode.Disposable {
         const now = Date.now();
         const idleTime = now - this.stats.lastActivityTime;
         
-        // 只有在活跃状态下才累计时间
         if (idleTime < this.IDLE_THRESHOLD) {
             this.stats.totalMinutes += this.CHECK_INTERVAL / 60000;
             this.stats.continuousMinutes += this.CHECK_INTERVAL / 60000;
             
-            // 检查是否达到提醒阈值
             const threshold = config.get<number>('thresholdMinutes', 45);
             if (this.stats.continuousMinutes >= threshold && !this.hasReminded) {
                 this.reminder.trigger();
@@ -93,8 +90,10 @@ export class CodingTracker implements vscode.Disposable {
             }
         }
         
-        // 更新状态栏
+        // 更新所有模块
         this.statusBar.update(this.stats);
+        this.petMode?.update(this.stats);
+        this.eyeCareMode?.update(this.stats);
     }
 
     reset() {
@@ -102,6 +101,8 @@ export class CodingTracker implements vscode.Disposable {
         this.stats.lastActivityTime = Date.now();
         this.hasReminded = false;
         this.statusBar.update(this.stats);
+        this.petMode?.update(this.stats);
+        this.eyeCareMode?.update(this.stats);
     }
 
     takeBreak() {

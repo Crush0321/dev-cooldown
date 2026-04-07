@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
+import { ChallengeMode } from './modes/challengeMode';
 
-// 固定提醒文案库
+// 基础提醒文案（当挑战模式禁用时使用）
 const REMINDER_MESSAGES = [
     {
         message: "👀 你的眼睛已经持续工作很久了，看看窗外吧！",
@@ -24,23 +25,30 @@ const REMINDER_MESSAGES = [
     }
 ];
 
-// 休息建议
-const TIPS = [
-    "💡 遵循 20-20-20 法则：每20分钟看20英尺外20秒",
-    "💡 多喝水，保持身体水分充足",
-    "💡 调整显示器高度，屏幕顶部与眼睛平齐",
-    "💡 闭眼转动眼球，缓解眼疲劳",
-    "💡 站起来走走，促进血液循环"
-];
-
 export class ReminderManager implements vscode.Disposable {
     private lastReminderIndex = -1;
+    private challengeMode: ChallengeMode;
 
-    trigger() {
+    constructor() {
+        this.challengeMode = new ChallengeMode();
+    }
+
+    async trigger() {
         const config = vscode.workspace.getConfiguration('codeChill');
         if (!config.get<boolean>('enabled', true)) return;
 
-        // 随机选择一条提醒（避免重复）
+        // 优先使用挑战模式
+        const useChallenge = config.get<boolean>('challengeMode.enabled', true);
+        if (useChallenge) {
+            const shown = await this.challengeMode.showRandomChallenge();
+            if (shown) return;
+        }
+
+        // 回退到基础提醒
+        this.showBasicReminder();
+    }
+
+    private showBasicReminder() {
         let index;
         do {
             index = Math.floor(Math.random() * REMINDER_MESSAGES.length);
@@ -48,12 +56,10 @@ export class ReminderManager implements vscode.Disposable {
         
         this.lastReminderIndex = index;
         const reminder = REMINDER_MESSAGES[index];
-        const randomTip = TIPS[Math.floor(Math.random() * TIPS.length)];
 
-        // 显示提醒通知
         vscode.window.showInformationMessage(
             reminder.message,
-            { modal: false, detail: `${reminder.detail}\n\n${randomTip}` },
+            { modal: false, detail: reminder.detail },
             "我知道了",
             "休息5分钟",
             "稍后提醒"
@@ -65,9 +71,6 @@ export class ReminderManager implements vscode.Disposable {
                 case "稍后提醒":
                     this.snooze();
                     break;
-                default:
-                    // 用户点击"我知道了"，不再重复提醒直到下次重置
-                    break;
             }
         });
     }
@@ -75,7 +78,6 @@ export class ReminderManager implements vscode.Disposable {
     private startBreakTimer() {
         vscode.window.showInformationMessage("⏱️ 5分钟休息计时开始！");
         
-        // 5分钟后提醒
         setTimeout(() => {
             vscode.window.showInformationMessage(
                 "🎉 休息结束！准备好继续写代码了吗？",
@@ -85,7 +87,6 @@ export class ReminderManager implements vscode.Disposable {
     }
 
     private snooze() {
-        // 10分钟后再次提醒
         setTimeout(() => {
             this.trigger();
         }, 10 * 60 * 1000);

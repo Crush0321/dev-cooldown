@@ -2,13 +2,14 @@
   "name": "code-chill",
   "displayName": "Code Chill - 代码防沉迷",
   "description": "游戏有防沉迷，写代码也要有！温和提醒休息，保护程序员健康",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "engines": {
     "vscode": "^1.74.0"
   },
   "categories": [
     "Other",
-    "Visualization"
+    "Visualization",
+    "Debuggers"
   ],
   "keywords": [
     "health",
@@ -16,7 +17,8 @@
     "break",
     "anti-addiction",
     "护眼",
-    "休息"
+    "休息",
+    "productivity"
   ],
   "activationEvents": [
     "onStartupFinished"
@@ -27,27 +29,60 @@
       {
         "command": "codeChill.resetTimer",
         "title": "重置计时器",
-        "category": "Code Chill"
+        "category": "Code Chill",
+        "icon": "$(debug-restart)"
       },
       {
         "command": "codeChill.showStats",
         "title": "查看今日统计",
-        "category": "Code Chill"
+        "category": "Code Chill",
+        "icon": "$(graph)"
       },
       {
         "command": "codeChill.takeBreak",
         "title": "我要休息一会",
-        "category": "Code Chill"
+        "category": "Code Chill",
+        "icon": "$(coffee)"
       },
       {
         "command": "codeChill.setThreshold",
         "title": "设置提醒间隔",
-        "category": "Code Chill"
+        "category": "Code Chill",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "codeChill.togglePet",
+        "title": "切换宠物模式",
+        "category": "Code Chill",
+        "icon": "$(smiley)"
+      },
+      {
+        "command": "codeChill.toggleEyeCare",
+        "title": "切换护眼模式",
+        "category": "Code Chill",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "codeChill.randomChallenge",
+        "title": "随机休息挑战",
+        "category": "Code Chill",
+        "icon": "$(question)"
+      },
+      {
+        "command": "codeChill.openSettings",
+        "title": "打开设置",
+        "category": "Code Chill",
+        "icon": "$(settings-gear)"
       }
     ],
     "configuration": {
       "title": "Code Chill",
       "properties": {
+        "codeChill.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否启用提醒功能"
+        },
         "codeChill.thresholdMinutes": {
           "type": "number",
           "default": 45,
@@ -55,15 +90,30 @@
           "maximum": 180,
           "description": "连续编码多少分钟后提醒休息"
         },
-        "codeChill.enabled": {
-          "type": "boolean",
-          "default": true,
-          "description": "是否启用提醒功能"
-        },
         "codeChill.showStatusBar": {
           "type": "boolean",
           "default": true,
           "description": "是否在状态栏显示计时"
+        },
+        "codeChill.showWelcomeMessage": {
+          "type": "boolean",
+          "default": true,
+          "description": "启动时显示欢迎消息"
+        },
+        "codeChill.petMode.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否启用角落宠物模式"
+        },
+        "codeChill.eyeCare.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否启用护眼渐变模式"
+        },
+        "codeChill.challengeMode.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否启用随机挑战模式"
         }
       }
     }
@@ -77,5 +127,14 @@
     "@types/vscode": "^1.74.0",
     "@types/node": "16.x",
     "typescript": "^4.9.4"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Crush0321/dev-cooldown.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Crush0321/dev-cooldown/issues"
+  },
+  "homepage": "https://github.com/Crush0321/dev-cooldown#readme",
+  "license": "MIT"
 }
